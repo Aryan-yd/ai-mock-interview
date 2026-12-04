@@ -1,3 +1,4 @@
+import html
 import os
 import streamlit as st
 from streamlit_mic_recorder import speech_to_text
@@ -228,9 +229,9 @@ def interactive_interview_page():
 
     # Current Question
     q = questions[idx]
-    q_type = q.get("type", "General")
-    q_text = q.get("question", "")
-    adaptive_reason = q.get("adaptive_reason", "")
+    q_type = html.escape(str(q.get("type", "General")))
+    q_text = html.escape(str(q.get("question", "")))
+    adaptive_reason = html.escape(str(q.get("adaptive_reason", "")))
 
     # Layout: Split into main interview column and camera column if enabled
     if data.get("enable_camera", True):
@@ -246,28 +247,27 @@ def interactive_interview_page():
         else:
             mode_pill = '<span style="background: rgba(245, 158, 11, 0.18); border: 1px solid #f59e0b; color: #fde68a; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; margin-left: 10px;">⚡ Demo</span>'
 
-        # Display Question Card with badge
-        card_html = f"""
-        <div style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3);
-                    border-radius: 20px; padding: 25px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <div>
-                    <span style="font-weight: 700; color: #38bdf8; font-size: 16px;">Question {idx + 1} of {target_total}</span>
-                    {mode_pill}
-                </div>
-                <span style="background: rgba(99, 102, 241, 0.2); border: 1px solid #818cf8; color: #c7d2fe;
-                             padding: 4px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;">{q_type}</span>
-            </div>
-            <h3 style="color: white; margin-top: 5px; line-height: 1.4;">{q_text}</h3>
-        """
+        # Display Question Card with badge (keep HTML unindented so Markdown doesn't treat blank+indent as a code block)
+        adaptive_block = ""
         if adaptive_reason:
-            card_html += f"""
-            <div style="margin-top: 12px; padding: 10px 14px; background: rgba(14, 165, 233, 0.12);
-                        border-left: 3px solid #0ea5e9; border-radius: 6px; font-size: 13px; color: #bae6fd;">
-                🎯 <b>Adaptive Follow-up:</b> {adaptive_reason}
-            </div>
-            """
-        card_html += "</div>"
+            adaptive_block = (
+                f'<div style="margin-top: 12px; padding: 10px 14px; background: rgba(14, 165, 233, 0.12); '
+                f'border-left: 3px solid #0ea5e9; border-radius: 6px; font-size: 13px; color: #bae6fd;">'
+                f'🎯 <b>Adaptive Follow-up:</b> {adaptive_reason}</div>'
+            )
+
+        card_html = (
+            f'<div style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); '
+            f'border-radius: 20px; padding: 25px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);">'
+            f'<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">'
+            f'<div><span style="font-weight: 700; color: #38bdf8; font-size: 16px;">Question {idx + 1} of {target_total}</span>{mode_pill}</div>'
+            f'<span style="background: rgba(99, 102, 241, 0.2); border: 1px solid #818cf8; color: #c7d2fe; '
+            f'padding: 4px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;">{q_type}</span>'
+            f'</div>'
+            f'<h3 style="color: white; margin-top: 5px; line-height: 1.4;">{q_text}</h3>'
+            f'{adaptive_block}'
+            f'</div>'
+        )
         st.markdown(card_html, unsafe_allow_html=True)
 
         # Key for the candidate answer in session state
